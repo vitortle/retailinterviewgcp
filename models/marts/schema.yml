@@ -1,0 +1,299 @@
+version: 2
+
+models:
+  - name: fct_sales
+    description: "Fact table for sales at transaction line item grain"
+    columns:
+      - name: transaction_id
+        description: "Transaction identifier"
+        tests:
+          - not_null
+      - name: transaction_line_item_id
+        description: "Line item identifier within transaction"
+        tests:
+          - not_null
+      - name: transaction_date
+        description: "Date of transaction"
+        tests:
+          - not_null
+      - name: store_id
+        description: "Store identifier"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_id
+      - name: channel
+        description: "Sales channel"
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['ecommerce', 'retail']
+      - name: sku
+        description: "Product SKU"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: sku
+      - name: gross_sales_quantity
+        description: "Quantity sold"
+        tests:
+          - not_null
+      - name: unit_price
+        description: "Unit price"
+        tests:
+          - not_null
+      - name: gross_revenue
+        description: "Gross revenue (quantity * unit_price)"
+        tests:
+          - not_null
+      - name: line_status
+        description: "Line status"
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['UNPROCESSED', 'PROCESSED']
+
+  - name: fct_inventory_daily
+    description: "Daily inventory snapshot by store and SKU"
+    columns:
+      - name: store_id
+        description: "Store identifier"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_id
+      - name: sku
+        description: "Product SKU"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: sku
+      - name: snapshot_date
+        description: "Snapshot date"
+        tests:
+          - not_null
+      - name: units_on_hand
+        description: "Units on hand"
+        tests:
+          - not_null
+
+  - name: fct_ecommerce_funnel
+    description: "Ecommerce funnel metrics by SKU, date, and channel"
+    columns:
+      - name: sku
+        description: "Product SKU"
+        tests:
+          - not_null
+      - name: event_date
+        description: "Event date"
+        tests:
+          - not_null
+      - name: channel
+        description: "Channel"
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['online']
+      - name: view_count
+        description: "PDP view count"
+        tests:
+          - not_null
+      - name: add_to_bag_count
+        description: "Add to bag count"
+        tests:
+          - not_null
+      - name: units_sold
+        description: "Units sold"
+        tests:
+          - not_null
+      - name: revenue
+        description: "Revenue"
+        tests:
+          - not_null
+
+  - name: dim_store
+    description: "Store dimension"
+    columns:
+      - name: store_id
+        description: "Store identifier"
+        tests:
+          - unique
+          - not_null
+      - name: store_name
+        description: "Store name"
+        tests:
+          - not_null
+      - name: state
+        description: "State"
+        tests:
+          - not_null
+      - name: region
+        description: "Region"
+        tests:
+          - not_null
+      - name: banner
+        description: "Banner type"
+        tests:
+          - not_null
+
+  - name: dim_product
+    description: "Product dimension"
+    columns:
+      - name: sku
+        description: "Product SKU"
+        tests:
+          - unique
+          - not_null
+      - name: product_name
+        description: "Product name"
+        tests:
+          - not_null
+      - name: department
+        description: "Department"
+        tests:
+          - not_null
+      - name: colour
+        description: "Colour"
+        tests:
+          - not_null
+      - name: size
+        description: "Size"
+        tests:
+          - not_null
+      - name: collection
+        description: "Collection"
+        tests:
+          - not_null
+
+  - name: dim_date
+    description: "Date dimension"
+    columns:
+      - name: date_key
+        description: "Date key"
+        tests:
+          - unique
+          - not_null
+      - name: year
+        description: "Year"
+        tests:
+          - not_null
+      - name: month
+        description: "Month"
+        tests:
+          - not_null
+      - name: day
+        description: "Day"
+        tests:
+          - not_null
+      - name: quarter
+        description: "Quarter"
+        tests:
+          - not_null
+      - name: day_of_week
+        description: "Day of week (1=Sunday)"
+        tests:
+          - not_null
+      - name: is_weekend
+        description: "Is weekend flag"
+        tests:
+          - not_null
+
+  - name: rpt_store_performance
+    description: "Store performance by date and channel"
+    columns:
+      - name: store_id
+        description: "Store identifier"
+        tests:
+          - not_null
+      - name: transaction_date
+        description: "Transaction date"
+        tests:
+          - not_null
+      - name: channel
+        description: "Sales channel"
+        tests:
+          - not_null
+      - name: transaction_count
+        description: "Number of transactions"
+        tests:
+          - not_null
+      - name: total_units_sold
+        description: "Total units sold"
+        tests:
+          - not_null
+      - name: total_revenue
+        description: "Total revenue"
+        tests:
+          - not_null
+
+  - name: rpt_product_performance
+    description: "Product performance across channels"
+    columns:
+      - name: sku
+        description: "Product SKU"
+        tests:
+          - not_null
+      - name: total_units_sold
+        description: "Total units sold"
+        tests:
+          - not_null
+      - name: total_revenue
+        description: "Total revenue"
+        tests:
+          - not_null
+
+  - name: rpt_channel_performance
+    description: "Channel performance by date"
+    columns:
+      - name: channel
+        description: "Sales channel"
+        tests:
+          - not_null
+      - name: transaction_date
+        description: "Transaction date"
+        tests:
+          - not_null
+      - name: total_revenue
+        description: "Total revenue"
+        tests:
+          - not_null
+
+  - name: rpt_inventory_health
+    description: "Inventory health with days of supply and stock status"
+    columns:
+      - name: store_id
+        description: "Store identifier"
+        tests:
+          - not_null
+      - name: sku
+        description: "Product SKU"
+        tests:
+          - not_null
+      - name: snapshot_date
+        description: "Snapshot date"
+        tests:
+          - not_null
+      - name: units_on_hand
+        description: "Units on hand"
+        tests:
+          - not_null
+      - name: days_of_supply
+        description: "Days of supply based on daily sales (null when no sales data)"
+        tests:
+          - not_null:
+              config:
+                where: "daily_units_sold > 0"
+      - name: stock_status
+        description: "Stock status (OUT_OF_STOCK, LOW_STOCK, MEDIUM_STOCK, HEALTHY)"
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['OUT_OF_STOCK', 'LOW_STOCK', 'MEDIUM_STOCK', 'HEALTHY']

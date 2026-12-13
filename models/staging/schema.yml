@@ -1,0 +1,194 @@
+version: 2
+
+models:
+  - name: stg_transactions
+    description: "Staging model for transactions with cleaned store_id (null for '?')"
+    columns:
+      - name: transaction_id
+        description: "Unique transaction identifier"
+        tests:
+          - unique
+          - not_null
+      - name: store_id
+        description: "Store identifier (null for unknown stores marked as '?')"
+        tests:
+          - not_null
+      - name: transaction_date
+        description: "Date of the transaction"
+        tests:
+          - not_null
+      - name: channel
+        description: "Sales channel (ecommerce or retail)"
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['ecommerce', 'retail']
+
+  - name: stg_transaction_line_items
+    description: "Staging model for transaction line items with trimmed line_status"
+    columns:
+      - name: transaction_id
+        description: "Transaction identifier"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_transactions')
+                field: transaction_id
+      - name: transaction_line_item_id
+        description: "Line item identifier within transaction"
+        tests:
+          - not_null
+      - name: sku
+        description: "Product SKU"
+        tests:
+          - not_null
+      - name: gross_sales_quantity
+        description: "Quantity sold"
+        tests:
+          - not_null
+      - name: unit_price
+        description: "Unit price of the item"
+        tests:
+          - not_null
+      - name: line_status
+        description: "Line status (UNPROCESSED or PROCESSED)"
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['UNPROCESSED', 'PROCESSED']
+
+  - name: stg_store_locations
+    description: "Staging model for store locations with trimmed text fields"
+    columns:
+      - name: store_id
+        description: "Store identifier"
+        tests:
+          - unique
+          - not_null
+      - name: store_name
+        description: "Store name"
+        tests:
+          - not_null
+      - name: state
+        description: "State abbreviation"
+        tests:
+          - not_null
+      - name: region
+        description: "Region name"
+        tests:
+          - not_null
+      - name: banner
+        description: "Store banner type"
+        tests:
+          - not_null
+
+  - name: stg_product_attributes
+    description: "Staging model for product attributes with trimmed text fields"
+    columns:
+      - name: sku
+        description: "Product SKU"
+        tests:
+          - unique
+          - not_null
+      - name: product_name
+        description: "Product name"
+        tests:
+          - not_null
+      - name: department
+        description: "Product department"
+        tests:
+          - not_null
+      - name: colour
+        description: "Product colour"
+        tests:
+          - not_null
+      - name: size
+        description: "Product size"
+        tests:
+          - not_null
+      - name: collection
+        description: "Product collection"
+        tests:
+          - not_null
+
+  - name: stg_add_to_bag_events
+    description: "Staging model for add to bag events"
+    columns:
+      - name: event_date
+        description: "Event date"
+        tests:
+          - not_null
+      - name: sku
+        description: "Product SKU"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_product_attributes')
+                field: sku
+      - name: channel
+        description: "Channel (online)"
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['online']
+      - name: add_to_bag_count
+        description: "Number of items added to bag"
+        tests:
+          - not_null
+
+  - name: stg_inventory_snapshots
+    description: "Staging model for inventory snapshots"
+    columns:
+      - name: store_id
+        description: "Store identifier"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_store_locations')
+                field: store_id
+      - name: sku
+        description: "Product SKU"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_product_attributes')
+                field: sku
+      - name: snapshot_date
+        description: "Snapshot date"
+        tests:
+          - not_null
+      - name: units_on_hand
+        description: "Units on hand"
+        tests:
+          - not_null
+
+  - name: stg_pdp_views
+    description: "Staging model for PDP views"
+    columns:
+      - name: view_date
+        description: "View date"
+        tests:
+          - not_null
+      - name: sku
+        description: "Product SKU"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_product_attributes')
+                field: sku
+      - name: channel
+        description: "Channel (online)"
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['online']
+      - name: view_count
+        description: "Number of views"
+        tests:
+          - not_null
